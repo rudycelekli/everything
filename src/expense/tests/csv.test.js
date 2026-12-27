@@ -60,6 +60,18 @@ describe('detectStatementColumns', () => {
     expect(m.debitCol).toBe(2);
     expect(m.creditCol).toBe(3);
   });
+  it('never takes a "Value Date" column for the amount, or a date column for the description', () => {
+    const rows = parseCSV(`Transaction Date,Value Date,Narration,Debit,Credit,Balance
+2026-08-03,2026-08-04,Corner Deli,4.50,,995.50
+2026-08-14,2026-08-15,Refund Designly,,29.00,1024.50
+`);
+    const m = detectStatementColumns(rows);
+    expect(m).toMatchObject({ dateCol: 0, descCol: 2, amountCol: -1, debitCol: 3, creditCol: 4 });
+    expect(rowsToStatementLines(rows, m).lines).toEqual([
+      { date: '2026-08-03', description: 'Corner Deli', amount: 4.5, currency: 'USD' },
+      { date: '2026-08-14', description: 'Refund Designly', amount: -29, currency: 'USD' },
+    ]);
+  });
   it('sniffs columns without a header row', () => {
     const m = detectStatementColumns(parseCSV('2026-08-01,Coffee place,4.50\n2026-08-02,Taxi,18.00\n'));
     expect(m.hasHeader).toBe(false);

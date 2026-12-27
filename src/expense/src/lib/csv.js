@@ -97,11 +97,15 @@ export function detectStatementColumns(rows) {
   const sample = body.slice(0, 40);
   const cols = first.length;
 
+  // Date columns are out of the running for every other field: "Value Date"
+  // contains "value" and "Transaction Date" contains "transaction", but
+  // neither holds an amount or a description.
+  const nonDate = headers.map((h) => (/\bdate\b/i.test(h) ? '' : h));
   let dateCol = looksHeader ? headerIndex(headers, DATE_HEADERS) : -1;
-  let descCol = looksHeader ? headerIndex(headers, DESC_HEADERS) : -1;
-  let amountCol = looksHeader ? headerIndex(headers, AMOUNT_HEADERS) : -1;
-  let debitCol = looksHeader ? headerIndex(headers, DEBIT_HEADERS) : -1;
-  let creditCol = looksHeader ? headerIndex(headers, CREDIT_HEADERS) : -1;
+  let descCol = looksHeader ? headerIndex(nonDate, DESC_HEADERS) : -1;
+  let amountCol = looksHeader ? headerIndex(nonDate, AMOUNT_HEADERS) : -1;
+  let debitCol = looksHeader ? headerIndex(nonDate, DEBIT_HEADERS) : -1;
+  let creditCol = looksHeader ? headerIndex(nonDate, CREDIT_HEADERS) : -1;
   if (debitCol !== -1 && debitCol === amountCol) amountCol = -1;
 
   // Fall back to content sniffing for anything unnamed.
