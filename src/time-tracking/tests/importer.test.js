@@ -173,6 +173,15 @@ describe('rowsToItems', () => {
     ]);
   });
 
+  it('reads every slash date day-first once one of them can only be day-first', () => {
+    const dates = (...cells) => rowsToItems(cells.map((d) => [d, '1.0', 'Site', '', '', '']), mapping).items.map((i) => i.date);
+    expect(dates('31/07/2026', '03/08/2026')).toEqual(['2026-07-31', '2026-08-03']);
+    expect(dates('03/08/2026', '31/07/2026')).toEqual(['2026-08-03', '2026-07-31']);
+    // Month-first files, and files with nothing to tell, stay month-first.
+    expect(dates('07/31/2026', '08/03/2026')).toEqual(['2026-07-31', '2026-08-03']);
+    expect(dates('08/03/2026')).toEqual(['2026-08-03']);
+  });
+
   it('defaults billable to true only when the column is absent', () => {
     const noBillable = { ...mapping, billable: -1 };
     expect(rowsToItems([['2026-08-03', '1.0', 'Site', 'Acme', '', '']], noBillable).items[0].billable).toBe(true);

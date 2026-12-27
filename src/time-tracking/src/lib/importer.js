@@ -68,20 +68,37 @@ function isoIfReal(year, month, day) {
  * dotted dates read day-first (the convention everywhere dots are used).
  * An impossible value flips the two. Returns null when unreadable, which
  * includes a well-formed date that does not exist on the calendar.
+ * `dayFirst` reads slash dates day-first too (see slashDatesAreDayFirst).
  */
-export function parseImportDate(value) {
+export function parseImportDate(value, { dayFirst = false } = {}) {
   const s = String(value ?? '').trim();
   let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (m) return isoIfReal(+m[1], +m[2], +m[3]);
   m = s.match(/^(\d{1,2})([/.])(\d{1,2})\2(\d{4})/);
   if (m) {
-    const dotted = m[2] === '.';
-    let month = dotted ? +m[3] : +m[1];
-    let day = dotted ? +m[1] : +m[3];
+    const dayLeads = m[2] === '.' || dayFirst;
+    let month = dayLeads ? +m[3] : +m[1];
+    let day = dayLeads ? +m[1] : +m[3];
     if (month > 12 && day <= 12) [month, day] = [day, month];
     return isoIfReal(+m[4], month, day);
   }
   return null;
+}
+
+/**
+ * Whether a file writes its slash dates day-first. One export uses one
+ * format, so a single "31/07/2026" settles how "03/08/2026" reads; judging
+ * each row alone would file the first in July and the second in March.
+ */
+function slashDatesAreDayFirst(values) {
+  let dayFirst = false;
+  for (const value of values) {
+    const m = String(value ?? '').trim().match(/^(\d{1,2})\/(\d{1,2})\/\d{4}/);
+    if (!m) continue;
+    if (+m[2] > 12) return false;
+    if (+m[1] > 12) dayFirst = true;
+  }
+  return dayFirst;
 }
 
 /**
@@ -112,9 +129,10 @@ const TRUTHY = new Set(['yes', 'true', '1', 'billable']);
 export function rowsToItems(rows, mapping) {
   const items = [];
   const invalid = [];
+  const dayFirst = slashDatesAreDayFirst(rows.map((row) => row[mapping.date]));
   rows.forEach((row, i) => {
     const cell = (key) => (mapping[key] >= 0 ? String(row[mapping[key]] ?? '').trim() : '');
-    const date = parseImportDate(cell('date'));
+    const date = parseImportDate(cell('date'), { dayFirst });
     const seconds = parseImportDuration(cell('duration'));
     const project = cell('project');
     if (!date || !seconds || !project) {
