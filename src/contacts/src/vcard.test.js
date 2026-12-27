@@ -110,6 +110,17 @@ describe('vCardToContacts', () => {
     expect(c.lastName).toBe('Hopper')
   })
 
+  it('keeps middle names from the N property', () => {
+    const name = (n) => {
+      const [c] = vCardToContacts(`BEGIN:VCARD\r\nVERSION:3.0\r\n${n}\r\nEND:VCARD`)
+      return [c.firstName, c.lastName]
+    }
+    expect(name('N:García Márquez;Gabriel;José;;')).toEqual(['Gabriel José', 'García Márquez'])
+    // Several additional names are comma-separated (RFC 2426 3.1.2).
+    expect(name('N:Stevenson;John;Philip,Paul;Dr.;Jr.')).toEqual(['John Philip Paul', 'Stevenson'])
+    expect(name('N:Hopper;Grace;;;')).toEqual(['Grace', 'Hopper'])
+  })
+
   it('unfolds folded lines', () => {
     const folded =
       'BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Test\r\nNOTE:This is a very long\r\n  folded note value\r\nEND:VCARD'

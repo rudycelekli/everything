@@ -262,9 +262,12 @@ export function vCardToContacts(text) {
 
     switch (name) {
       case 'N': {
-        const comps = splitUnescaped(value, ';').map(uv)
-        cur.lastName = comps[0] || ''
-        cur.firstName = comps[1] || ''
+        const comps = splitUnescaped(value, ';')
+        cur.lastName = uv(comps[0] || '')
+        // There is no middle-name field, so additional names (the third
+        // component, comma-separated) join the first name, not the void.
+        const middle = splitUnescaped(comps[2] || '', ',')
+        cur.firstName = [comps[1] || '', ...middle].map((s) => uv(s).trim()).filter(Boolean).join(' ')
         break
       }
       case 'FN':
