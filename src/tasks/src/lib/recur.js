@@ -103,6 +103,9 @@ function nextAfter(rule, base) {
 export function nextDue(rule, dueISO, today = todayISO()) {
   const norm = normalizeRule(rule);
   if (!norm) return null;
+  // The remembered day belongs to the due-date schedule. Rolling from
+  // completion, it would pull "a month after the 28th" back to the 5th.
+  if (norm.mode === 'done') delete norm.day;
   const base = norm.mode === 'done' ? today : (dueISO || today);
   let next = nextAfter(norm, base);
   if (next < today) {

@@ -95,6 +95,14 @@ describe('nextDue — daily / monthly / yearly', () => {
     expect(nextDue({ freq: 'daily', interval: 2, mode: 'done' }, '2026-07-01', TODAY)).toBe('2026-08-06');
     expect(nextDue({ freq: 'monthly', interval: 1, mode: 'done' }, '2026-07-01', TODAY)).toBe('2026-09-04');
   });
+
+  it('mode done ignores the day remembered from the old due date', () => {
+    // Every stored monthly/yearly rule carries that day (see reanchorRule).
+    const monthly = reanchorRule({ freq: 'monthly', interval: 1, mode: 'done' }, '2026-01-05');
+    expect(nextDue(monthly, '2026-01-05', '2026-01-28')).toBe('2026-02-28');
+    const yearly = reanchorRule({ freq: 'yearly', interval: 1, mode: 'done' }, '2026-01-05');
+    expect(nextDue(yearly, '2026-01-05', '2026-03-20')).toBe('2027-03-20');
+  });
 });
 
 describe('nextDue — weekly', () => {
